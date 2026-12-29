@@ -1,0 +1,39 @@
+enabled: true
+# Speed values are blocks/second at 20 TPS.
+boost-per-jump: 4.0
+maximum-speed: 20.0
+first-jump-speed-ratio: 0.6
+# Speed gained per airborne server tick, measured in blocks/second.
+air-boost-per-tick: 1.0
+landing-window-ticks: 4
+# Compensate input/landing timing using the player's reported RTT ping.
+# At 120 ms ping this adds about 2 ticks of grace; the added delay is capped.
+latency-compensation:
+  enabled: true
+  max-extra-ticks: 6
+boost-over-one-block: true
+# First jump requires sprinting; sneak+jump may continue an existing chain.
+silent-after-second-jump: true
+play-music-while-bhopping: true
+# Optional local override relative to plugins/BHop/. If absent, use bundled BHop!.nbs.
+music-file: 'bhop.nbs'
+music-volume: 0.7
+
+# Smooth start; volume follows speed / maximum-speed. 20 ticks = 1 second at 20 TPS.
+music-fade-in-ticks: 20
+music-fade-out-ticks: 40
+
+# Extra acceleration while holding forward plus A/D; speed still respects the cap.
+strafe-air-boost-per-tick: 0.5
+# Momentum follows facing slowly; matching A/D makes turning faster.
+turn-degrees-per-tick: 4.0
+assisted-turn-degrees-per-tick: 10.0
+
+# Seconds to wait after the song ends before looping; decimals allowed (0-3600).
+# Server ticks are used: 20 ticks = 1 second at 20 TPS.
+time-wait-before-repeat: 0
+
+# Register optional bhop territory flags; missing/unset flags allow BHop.
+territory-hooks:
+  residence: true
+  towny: true

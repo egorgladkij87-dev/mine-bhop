@@ -1,0 +1,17 @@
+name: BHop
+version: 1.0.17
+main: online.beanish.bhop.BHop
+api-version: '1.21.3'
+folia-supported: true
+description: "BHop for Minecraft 1.21.3–26.3 | Folia, Paper, Purpur"
+author: BeanIsh.online
+commands:
+  bhop:
+    description: Toggle BHop, configure personal displays, or reload configuration
+permissions:
+  bhop.use:
+    default: true
+  bhop.admin:
+    default: op
+
+softdepend: [Residence, Towny]
