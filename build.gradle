@@ -1,0 +1,59 @@
+plugins {
+    id 'java'
+}
+
+group = 'online.beanish'
+version = '1.0.17'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'papermc'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
+}
+
+dependencies {
+    // Paper 26.3 API; provided by the server at runtime.
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.278-stable'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+// The source archive includes a lightweight executable test harness rather than JUnit tests.
+sourceSets {
+    movementTest {
+        java.srcDir 'tests'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+tasks.register('verifyMovement', JavaExec) {
+    group = 'verification'
+    description = 'Runs BHop movement, audio, and latency checks.'
+    dependsOn tasks.named('movementTestClasses')
+    classpath = sourceSets.movementTest.runtimeClasspath
+    mainClass = 'online.beanish.bhop.MomentumTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyMovement')
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'BHop'
+    archiveVersion = project.version
+    from('LICENSE') {
+        into 'META-INF'
+    }
+}

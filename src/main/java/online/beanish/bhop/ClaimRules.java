@@ -9,8 +9,8 @@ final class ClaimRules implements AutoCloseable {
  ClaimRules(JavaPlugin owner){this.owner=owner;refresh();}
  void refresh(){close();cache.clear();residence=null;towny=null;warned=false;residencePlugin=Bukkit.getPluginManager().getPlugin("Residence");townyPlugin=Bukkit.getPluginManager().getPlugin("Towny");
   if(residencePlugin!=null&&residencePlugin.isEnabled()&&owner.getConfig().getBoolean("territory-hooks.residence",true))try{
-   residence=ResidenceHook.create();owner.getLogger().info("Residence bhop flag registered (default true).");
-  }catch(LinkageError ex){owner.getLogger().warning("Cannot attach Residence bhop flag: "+ex.getClass().getSimpleName());}
+   residence=ResidenceHook.create(residencePlugin);owner.getLogger().info("Residence bhop flag registered (default true).");
+  }catch(ReflectiveOperationException|LinkageError ex){owner.getLogger().warning("Cannot attach Residence bhop flag: "+ex.getClass().getSimpleName());}
   if(townyPlugin!=null&&townyPlugin.isEnabled()&&owner.getConfig().getBoolean("territory-hooks.towny",true))try{attachTowny();}catch(ReflectiveOperationException|LinkageError ex){owner.getLogger().warning("Cannot attach Towny bhop rule: "+ex.getClass().getSimpleName());}
  }
  private void attachTowny()throws ReflectiveOperationException{
