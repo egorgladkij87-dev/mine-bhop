@@ -22,16 +22,16 @@ public final class BHop extends JavaPlugin implements Listener,CommandExecutor,T
  private final Map<UUID,Fade> fades=new ConcurrentHashMap<>();
  private BHopHud hud;private ClaimRules claims;
  private volatile Settings settings;private volatile Nbs.Song music;private NamespacedKey silenceKey;
- private record Settings(boolean enabled,double gain,double cap,int window,double air,double first,boolean step,boolean music,boolean quiet,int fadeIn,int fadeOut,int repeatWait,double strafe,double turn,double assistedTurn,boolean latencyCompensation,int maxLatencyTicks,int maxClientMotionPing) {}
+ private record Settings(boolean enabled,double gain,double cap,int window,double air,double first,boolean step,boolean music,boolean quiet,int fadeIn,int fadeOut,int repeatWait,double strafe,double turn,double assistedTurn,boolean latencyCompensation,int maxLatencyTicks) {}
  private static final String[] SOUNDS={"harp","bass","basedrum","snare","hat","guitar","flute","bell","chime","xylophone","iron_xylophone","cow_bell","didgeridoo","bit","banjo","pling","trumpet","trumpet_exposed","trumpet_weathered","trumpet_oxidized"};
  private static final class State {
-  final Player player;final boolean originalSilent;int lastJump,lastActualJump=-10000,lastJumpInputTick=-10000,groundTicks,lastStep=-10000,hops,observedTick=-10000,stepUntil=-10000,lastVerticalTick=-10000,wallUntil=-10000,lastWall=-10000,lastTerrainTick=-10000,naturalStepUntil=-10000;double speed,target,vertical,observedY,takeoffY,musicPosition,musicGain,stepTop=Double.NEGATIVE_INFINITY;int musicIndex,musicRepeatWait=-1;long epoch;Vector direction,wallNormal;ScheduledTask task;boolean muted,smoothStep;final Set<String> musicSounds=new HashSet<>();
+  final Player player;final boolean originalSilent;int lastJump,lastActualJump=-10000,lastJumpInputTick=-10000,groundTicks,lastStep=-10000,hops,stepUntil=-10000,wallUntil=-10000,lastWall=-10000,lastTerrainTick=-10000,naturalStepUntil=-10000;double speed,target,takeoffY,musicPosition,musicGain,stepTop=Double.NEGATIVE_INFINITY;int musicIndex,musicRepeatWait=-1;long epoch;Vector direction,wallNormal;ScheduledTask task;boolean muted,smoothStep;final Set<String> musicSounds=new HashSet<>();
   State(Player p){player=p;originalSilent=p.isSilent();}
  }
  public void onEnable(){hud=new BHopHud(this);silenceKey=new NamespacedKey(this,"original_silent");saveDefaultConfig();loadSettings();claims=new ClaimRules(this);getServer().getPluginManager().registerEvents(this,this);getCommand("bhop").setExecutor(this);getCommand("bhop").setTabCompleter(this);for(Player p:Bukkit.getOnlinePlayers())p.getScheduler().run(this,t->recover(p),null);}
  public void onDisable(){if(claims!=null)claims.close();for(State s:states.values()){if(s.task!=null)s.task.cancel();if(Bukkit.isOwnedByCurrentRegion(s.player))cleanup(s,false);}for(Fade f:fades.values()){if(f.task!=null)f.task.cancel();if(Bukkit.isOwnedByCurrentRegion(f.state.player))stopMusic(f.state);}fades.clear();states.clear();inputs.clear();disabled.clear();}
  private double number(String key,double fallback,double min,double max){double n=getConfig().getDouble(key,fallback);return Double.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
- private void loadSettings(){settings=new Settings(getConfig().getBoolean("enabled",true),number("boost-per-jump",4,0,60)/20,number("maximum-speed",20,1,60)/20,Math.max(1,Math.min(10,getConfig().getInt("landing-window-ticks",4))),number("air-boost-per-tick",1,0,20)/20,number("first-jump-speed-ratio",.6,.1,.9),getConfig().getBoolean("boost-over-one-block",true),getConfig().getBoolean("play-music-while-bhopping",true),getConfig().getBoolean("silent-after-second-jump",getConfig().getBoolean("silent-after-first-jump",true)),(int)number("music-fade-in-ticks",20,0,200),(int)number("music-fade-out-ticks",40,0,200),(int)Math.ceil(number("time-wait-before-repeat",0,0,3600)*20),number("strafe-air-boost-per-tick",.5,0,20)/20,number("turn-degrees-per-tick",4,.1,45),number("assisted-turn-degrees-per-tick",10,.1,90),getConfig().getBoolean("latency-compensation.enabled",true),(int)number("latency-compensation.max-extra-ticks",6,0,10),(int)number("latency-compensation.max-client-motion-ping-ms",80,0,500));
+ private void loadSettings(){settings=new Settings(getConfig().getBoolean("enabled",true),number("boost-per-jump",4,0,60)/20,number("maximum-speed",20,1,60)/20,Math.max(1,Math.min(10,getConfig().getInt("landing-window-ticks",4))),number("air-boost-per-tick",1,0,20)/20,number("first-jump-speed-ratio",.6,.1,.9),getConfig().getBoolean("boost-over-one-block",true),getConfig().getBoolean("play-music-while-bhopping",true),getConfig().getBoolean("silent-after-second-jump",getConfig().getBoolean("silent-after-first-jump",true)),(int)number("music-fade-in-ticks",20,0,200),(int)number("music-fade-out-ticks",40,0,200),(int)Math.ceil(number("time-wait-before-repeat",0,0,3600)*20),number("strafe-air-boost-per-tick",.5,0,20)/20,number("turn-degrees-per-tick",4,.1,45),number("assisted-turn-degrees-per-tick",10,.1,90),getConfig().getBoolean("latency-compensation.enabled",true),(int)number("latency-compensation.max-extra-ticks",6,0,10));
   music=null;if(settings.music)try{
    String configured=getConfig().getString("music-file","bhop.nbs");
    // The former MusicBox-relative default now uses the self-contained song and local override.
@@ -45,7 +45,6 @@ public final class BHop extends JavaPlugin implements Listener,CommandExecutor,T
  private Input input(Player p){return inputs.getOrDefault(p.getUniqueId(),p.getCurrentInput());}
  private int latencyGraceTicks(Player p){return settings.latencyCompensation?LatencyCompensation.graceTicks(p.getPing(),settings.maxLatencyTicks):0;}
  private int landingWindowTicks(Player p){return settings.window+latencyGraceTicks(p);}
- private boolean useClientVerticalObservation(Player p){return !settings.latencyCompensation||LatencyCompensation.useClientVerticalObservation(p.getPing(),settings.maxClientMotionPing);}
  private boolean jumpHeld(Player p,State s){
   Input current=input(p);int tick=p.getTicksLived();
   if(current.isJump()){s.lastJumpInputTick=tick;return true;}
@@ -84,11 +83,6 @@ public final class BHop extends JavaPlugin implements Listener,CommandExecutor,T
   if(!chain){Fade resume=fades.remove(p.getUniqueId());if(resume!=null&&resume.task!=null)resume.task.cancel();reset(p,false);s=new State(p);if(resume!=null){s.musicPosition=resume.state.musicPosition;s.musicIndex=resume.state.musicIndex;s.musicRepeatWait=resume.state.musicRepeatWait;s.musicGain=resume.state.musicGain;s.musicSounds.addAll(resume.state.musicSounds);}states.put(p.getUniqueId(),s);}
   boolean climbing=chain&&Double.isFinite(s.stepTop)&&tick<=s.stepUntil&&p.getY()<s.stepTop;
   if(!climbing){s.stepTop=Double.NEGATIVE_INFINITY;s.takeoffY=e.getFrom().getY();}s.hops=chain?s.hops+1:1;s.lastJump=tick;s.lastActualJump=tick;s.lastJumpInputTick=tick;s.groundTicks=0;s.direction=new Vector(delta.getX()/speed,0,delta.getZ()/speed);
-  // PlayerJumpEvent#getTo() is a client-reported position, not a jump-arc sample.
-  // At higher RTT it can describe a later point in the ascent, so never use its Y delta
-  // as the takeoff velocity. Keep the same vanilla jump impulse used by the original cap.
-  s.vertical=climbing?Momentum.lift(p.getY(),s.stepTop,Math.max(s.vertical,.42)):.42;
-  s.vertical=Momentum.jumpVertical(p.getY(),s.takeoffY,s.vertical);s.lastVerticalTick=tick;s.observedY=0;s.observedTick=tick-2;
   s.target=s.hops>=2?settings.cap:settings.cap*settings.first;
   if(!climbing)s.speed=Momentum.launch(speed,s.hops,settings.gain,settings.cap,settings.first);
   if(settings.quiet&&s.hops>=2)mute(s);
@@ -103,19 +97,16 @@ public final class BHop extends JavaPlugin implements Listener,CommandExecutor,T
   if(p.isOnGround()&&tick>s.stepUntil&&(p.isSneaking()||input(p).isSneak())&&jumpHeld(p,s)&&tick-s.lastActualJump>=8&&s.direction!=null){
    Location from=p.getLocation(),to=from.clone().add(s.direction.getX()*s.speed,.42,s.direction.getZ()*s.speed);
    PlayerJumpEvent hop=new PlayerJumpEvent(p,from,to);Bukkit.getPluginManager().callEvent(hop);
-   if(!hop.isCancelled()&&states.get(p.getUniqueId())==s&&s.lastJump==tick){s.stepUntil=tick+2;p.setVelocity(new Vector(s.direction.getX()*s.speed,Momentum.jumpVertical(p.getY(),s.takeoffY,.42),s.direction.getZ()*s.speed));}
+   if(!hop.isCancelled()&&states.get(p.getUniqueId())==s&&s.lastJump==tick){s.stepUntil=tick+2;p.setVelocity(new Vector(s.direction.getX()*s.speed,.42,s.direction.getZ()*s.speed));}
   }
   if(p.isOnGround()&&tick>s.stepUntil&&tick>s.naturalStepUntil){if(tick-s.lastTerrainTick<=6)s.groundTicks=0;else if(++s.groundTicks>landingWindowTicks(p)){reset(p);return;}}
   else{s.groundTicks=0;Input controls=input(p);int sideways=(controls.isRight()?1:0)-(controls.isLeft()?1:0);if(!p.isOnGround()&&tick>s.wallUntil&&!(Double.isFinite(s.stepTop)&&tick<=s.stepUntil&&p.getY()<s.stepTop))s.speed=Momentum.air(s.speed,s.target,settings.air+(controls.isForward()&&sideways!=0?settings.strafe:0));
    if(s.direction!=null){double current=Math.atan2(-s.direction.getX(),s.direction.getZ());double facing=Math.toRadians(p.getLocation().getYaw());double wish=facing+Math.toRadians(sideways*45);double difference=Momentum.angle(wish-current);boolean assisted=sideways!=0&&Math.signum(difference)==sideways;double next=Momentum.turn(current,wish,Math.toRadians(assisted?settings.assistedTurn:settings.turn));s.direction=new Vector(-Math.sin(next),0,Math.cos(next));}
-   if(p.isOnGround()&&tick<=s.naturalStepUntil&&s.lastVerticalTick<tick){s.vertical=0;s.lastVerticalTick=tick;}
-   if(s.lastVerticalTick<tick){boolean trustClientMotion=useClientVerticalObservation(p);double previous=tick>s.stepUntil&&trustClientMotion&&s.observedTick>=tick-1?s.observedY:s.vertical;s.vertical=(previous-.08)*.98;s.lastVerticalTick=tick;}
-   if(Double.isFinite(s.stepTop)&&tick<=s.stepUntil&&s.vertical>0)s.vertical=Momentum.lift(p.getY(),s.stepTop,s.vertical);
-   s.vertical=Momentum.jumpVertical(p.getY(),s.takeoffY,s.vertical);
    double horizontal=s.speed;
-   // Keep stored momentum while rising beside the obstacle instead of driving into its face.
+   // Preserve the server's own vertical velocity. BHop changes only horizontal movement;
+   // recalculating gravity here caused packet/tick timing to create alternating short hops.
    if(!s.smoothStep&&tick<=s.stepUntil&&p.getY()<s.stepTop)horizontal=Math.min(horizontal,.06);
-   if(s.direction!=null){Vector velocity=new Vector(s.direction.getX()*horizontal,s.vertical,s.direction.getZ()*horizontal);
+   if(s.direction!=null){double vertical=p.getVelocity().getY();Vector velocity=new Vector(s.direction.getX()*horizontal,vertical,s.direction.getZ()*horizontal);
     if(tick<=s.wallUntil&&s.wallNormal!=null){double into=velocity.dot(s.wallNormal);if(into<0)velocity.subtract(s.wallNormal.clone().multiply(into));velocity.add(s.wallNormal.clone().multiply(.08));}
     p.setVelocity(velocity);
    }}
@@ -123,7 +114,7 @@ public final class BHop extends JavaPlugin implements Listener,CommandExecutor,T
   display(s,false);
  }
  @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void move(PlayerMoveEvent e){Player p=e.getPlayer();if(!claims.allowed(p,e.getTo())){reset(p,false);return;}State s=states.get(p.getUniqueId());if(s==null)return;
-  if(!eligible(p,s)){reset(p);return;}Vector delta=e.getTo().toVector().subtract(e.getFrom().toVector());if(e.hasChangedPosition()){s.observedY=delta.getY();s.observedTick=p.getTicksLived();if(delta.getY()>.01&&delta.getY()<=1.001&&Math.hypot(delta.getX(),delta.getZ())>.01){s.lastTerrainTick=p.getTicksLived();s.lastJump=s.lastTerrainTick;s.groundTicks=0;}}step(p,s);
+  if(!eligible(p,s)){reset(p);return;}Vector delta=e.getTo().toVector().subtract(e.getFrom().toVector());if(e.hasChangedPosition()&&delta.getY()>.01&&delta.getY()<=1.001&&Math.hypot(delta.getX(),delta.getZ())>.01){s.lastTerrainTick=p.getTicksLived();s.lastJump=s.lastTerrainTick;s.groundTicks=0;}step(p,s);
  }
  private boolean step(Player p,State s){
   if(!settings.step||s.direction==null||!jumpHeld(p,s)||s.speed<=0||p.getTicksLived()==s.lastStep||p.getTicksLived()-s.lastStep<12&&p.getY()<s.stepTop-.03)return false;
@@ -139,7 +130,7 @@ public final class BHop extends JavaPlugin implements Listener,CommandExecutor,T
   double liftBase=p.isOnGround()?loc.getY():s.takeoffY;
   if(top+.001>liftBase+Momentum.MAX_JUMP_RISE)return false;
   s.takeoffY=liftBase;
-  s.lastStep=p.getTicksLived();s.lastTerrainTick=s.lastStep;s.lastJump=s.lastStep;s.groundTicks=0;s.stepUntil=s.lastStep+12;s.stepTop=top+.001;s.smoothStep=smooth;if(!smooth)s.speed*=.95;s.vertical=Momentum.jumpVertical(loc.getY(),s.takeoffY,rise+.001);s.lastVerticalTick=s.lastStep;double horizontal=smooth?s.speed:Math.min(s.speed,.06);p.setVelocity(new Vector(dir.getX()*horizontal,s.vertical,dir.getZ()*horizontal));return true;
+  s.lastStep=p.getTicksLived();s.lastTerrainTick=s.lastStep;s.lastJump=s.lastStep;s.groundTicks=0;s.stepUntil=s.lastStep+12;s.stepTop=top+.001;s.smoothStep=smooth;if(!smooth)s.speed*=.95;double stepVertical=Momentum.jumpVertical(loc.getY(),s.takeoffY,rise+.001);double horizontal=smooth?s.speed:Math.min(s.speed,.06);p.setVelocity(new Vector(dir.getX()*horizontal,stepVertical,dir.getZ()*horizontal));return true;
  }
  private static double contactDistance(org.bukkit.util.BoundingBox player,org.bukkit.util.BoundingBox block,Vector direction){
   double near=0,far=Double.POSITIVE_INFINITY;
@@ -162,7 +153,7 @@ public final class BHop extends JavaPlugin implements Listener,CommandExecutor,T
     else continue;
     if(s.direction.dot(normal)>=0)continue;
     s.wallNormal=normal;s.wallUntil=tick+2;s.lastWall=tick;s.speed*=.95;
-    Vector rebound=s.direction.clone().multiply(s.speed);double into=rebound.dot(normal);if(into<0)rebound.subtract(normal.clone().multiply(into));rebound.add(normal.clone().multiply(.08));rebound.setY(Momentum.jumpVertical(p.getY(),s.takeoffY,p.getVelocity().getY()));p.setVelocity(rebound);return;
+    Vector rebound=s.direction.clone().multiply(s.speed);double into=rebound.dot(normal);if(into<0)rebound.subtract(normal.clone().multiply(into));rebound.add(normal.clone().multiply(.08));rebound.setY(p.getVelocity().getY());p.setVelocity(rebound);return;
    }
   }
  }

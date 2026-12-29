@@ -1,9 +1,9 @@
-# Build BHop 1.0.19
+# BHop 1.0.20 source build
 
-1. Copy the contents of this archive into the root of your `mine-bhop` repository.
-2. Keep your existing `.github/workflows` folder, but update the artifact upload path from `build/libs/BHop-1.0.18.jar` to `build/libs/BHop-1.0.19.jar` (or use `build/libs/BHop-*.jar`).
-3. Run `gradle clean build` using Java 25.
+- Java toolchain/release: 25
+- Paper API: 26.3 build 278
+- Run from this directory: `gradle clean build`
+- Movement checks: `gradle verifyMovement` (also wired into `check`)
+- Expected JAR: `build/libs/BHop-1.0.20.jar`
 
-Expected JAR: `build/libs/BHop-1.0.19.jar`.
-
-The `verifyMovement` checks are wired into Gradle `check` and run during `build`.
+When copying into the `mine-bhop` repository, extract at the repository root and keep the existing `.github/workflows` directory. In the upload-artifact step, use `build/libs/BHop-1.0.20.jar` or `build/libs/BHop-*.jar`.

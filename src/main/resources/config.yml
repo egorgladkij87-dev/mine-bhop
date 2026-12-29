@@ -7,13 +7,11 @@ first-jump-speed-ratio: 0.6
 air-boost-per-tick: 1.0
 landing-window-ticks: 4
 # Compensate input/landing timing using the player's reported RTT ping.
-# At 120 ms ping this adds about 2 ticks of grace; the added delay is capped.
+# At 120 ms ping this adds about 2 ticks of input/landing grace; the added delay is capped.
+# BHop does not simulate the vertical jump arc: vanilla server physics controls jump height/gravity.
 latency-compensation:
   enabled: true
   max-extra-ticks: 6
-  # Above this RTT, do not treat client packet position deltas as vertical velocity.
-  # The plugin integrates the vertical arc from server ticks instead.
-  max-client-motion-ping-ms: 80
 boost-over-one-block: true
 # First jump requires sprinting; sneak+jump may continue an existing chain.
 silent-after-second-jump: true

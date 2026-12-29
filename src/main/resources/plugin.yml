@@ -1,5 +1,5 @@
 name: BHop
-version: 1.0.19
+version: 1.0.20
 main: online.beanish.bhop.BHop
 api-version: '1.21.3'
 folia-supported: true
