@@ -1,4 +1,4 @@
-# BHop 1.0.17 — latency adaptation
+# BHop 1.0.18 — latency adaptation
 
 ## GitHub Actions / Gradle
 
@@ -10,7 +10,7 @@ gradle clean build
 ```
 
 Use Java 25 in GitHub Actions. The Paper API is pinned to `26.3.build.278-stable`.
-The resulting plugin JAR is written to `build/libs/BHop-1.0.17.jar`.
+The resulting plugin JAR is written to `build/libs/BHop-1.0.18.jar`.
 
 `build` also runs `verifyMovement`, the source archive's executable movement/audio/latency checks.
 Residence and Towny remain optional server plugins. The Residence bridge is reflective, so its

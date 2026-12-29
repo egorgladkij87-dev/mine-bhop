@@ -1,4 +1,4 @@
-# BHop 1.0.17 — latency adaptation
+# BHop 1.0.18 — latency adaptation
 
 This patch is based on the original BHop 1.0.16 source. It intentionally does not change the movement/vertical-physics formulas.
 
@@ -12,6 +12,6 @@ This patch is based on the original BHop 1.0.16 source. It intentionally does no
 
 ## Installation
 
-Copy/merge the contents of this source archive into the existing plugin repository, overwriting matching files. Keep the repository's existing Gradle files and GitHub Actions workflow. Build with the repository's normal Gradle workflow; the plugin metadata version is `1.0.17`.
+Copy/merge the contents of this source archive into the existing plugin repository, overwriting matching files. Keep the repository's existing Gradle files and GitHub Actions workflow. Build with the repository's normal Gradle workflow; the plugin metadata version is `1.0.18`.
 
 After installing the JAR, restart the test server and compare behavior at 120 ms ping. This is a bounded network-timing adjustment, not a guarantee that every lag spike or packet delay can be hidden.
