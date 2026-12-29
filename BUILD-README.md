@@ -1,23 +1,9 @@
-# BHop 1.0.18 — latency adaptation
+# Build BHop 1.0.19
 
-## GitHub Actions / Gradle
+1. Copy the contents of this archive into the root of your `mine-bhop` repository.
+2. Keep your existing `.github/workflows` folder, but update the artifact upload path from `build/libs/BHop-1.0.18.jar` to `build/libs/BHop-1.0.19.jar` (or use `build/libs/BHop-*.jar`).
+3. Run `gradle clean build` using Java 25.
 
-These build files belong in the repository root, at the same level as `src/` and `tests/`.
-The workflow can run:
+Expected JAR: `build/libs/BHop-1.0.19.jar`.
 
-```sh
-gradle clean build
-```
-
-Use Java 25 in GitHub Actions. The Paper API is pinned to `26.3.build.278-stable`.
-The resulting plugin JAR is written to `build/libs/BHop-1.0.18.jar`.
-
-`build` also runs `verifyMovement`, the source archive's executable movement/audio/latency checks.
-Residence and Towny remain optional server plugins. The Residence bridge is reflective, so its
-API JAR is not required on the Gradle compile classpath.
-
-## Applying this patch
-
-Extract/merge the archive directly into the root of the `mine-bhop` repository. The root must
-contain `build.gradle`, `settings.gradle`, `src/`, and `tests/`. Then run the existing GitHub
-Actions workflow again. Keep your existing workflow file; this archive does not replace it.
+The `verifyMovement` checks are wired into Gradle `check` and run during `build`.

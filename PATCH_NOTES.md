@@ -1,17 +1,13 @@
-# BHop 1.0.18 — latency adaptation
+# BHop 1.0.19 — high-latency jump sampling fix
 
-This patch is based on the original BHop 1.0.16 source. It intentionally does not change the movement/vertical-physics formulas.
+This version keeps the BHop movement model and speed tuning, but stops treating a client-reported position as the vertical jump velocity.
 
 ## Changes
+- `PlayerJumpEvent#getTo()` is documented by Paper as client-reported and not representative of the jump arc. Its Y delta is no longer used as takeoff velocity.
+- Jump takeoff now starts from the original vanilla-sized `0.42` vertical impulse, still subject to the existing jump-height limiter.
+- For players above `latency-compensation.max-client-motion-ping-ms` (default 80 ms), vertical motion is integrated from server ticks instead of trusting packet-derived `PlayerMoveEvent` Y deltas.
+- The bounded input/landing grace from 1.0.18 remains in place.
+- Horizontal direction and initial horizontal distance sampling remain unchanged; this patch does not attempt a full movement-physics redesign.
 
-- A single `PlayerInputEvent` snapshot without the jump key no longer immediately destroys the active BHop state. The state gets a short, bounded grace period calculated from the player's reported RTT ping.
-- The landing continuation window gets the same bounded ping-based extension. At 120 ms RTT, the extension is 2 server ticks; at 300 ms, 3 ticks.
-- Compensation is enabled by default and capped at 6 extra ticks.
-- `latency-compensation.enabled` and `latency-compensation.max-extra-ticks` can be adjusted in `config.yml`.
-- The original speed, acceleration, jump-height, gravity, and air-strafe calculations are unchanged.
-
-## Installation
-
-Copy/merge the contents of this source archive into the existing plugin repository, overwriting matching files. Keep the repository's existing Gradle files and GitHub Actions workflow. Build with the repository's normal Gradle workflow; the plugin metadata version is `1.0.18`.
-
-After installing the JAR, restart the test server and compare behavior at 120 ms ping. This is a bounded network-timing adjustment, not a guarantee that every lag spike or packet delay can be hidden.
+## Build
+The Gradle project targets Java 25 and Paper 26.3 build 278. Expected artifact: `build/libs/BHop-1.0.19.jar`.

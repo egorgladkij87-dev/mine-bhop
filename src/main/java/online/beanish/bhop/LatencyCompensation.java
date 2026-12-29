@@ -14,6 +14,14 @@ final class LatencyCompensation {
   return Math.min(maximumTicks,estimated);
  }
 
+ /**
+  * Client movement deltas are useful only when packet timing is close to server-tick timing.
+  * Above the configured RTT threshold, vertical motion is integrated from server tick state.
+  */
+ static boolean useClientVerticalObservation(int pingMillis,int maximumPingMillis) {
+  return pingMillis>=0&&pingMillis<=maximumPingMillis;
+ }
+
  static boolean withinGrace(int currentTick,int lastConfirmedJumpTick,int graceTicks) {
   if(lastConfirmedJumpTick<0||graceTicks<=0)return false;
   int elapsed=currentTick-lastConfirmedJumpTick;

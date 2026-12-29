@@ -11,6 +11,9 @@ landing-window-ticks: 4
 latency-compensation:
   enabled: true
   max-extra-ticks: 6
+  # Above this RTT, do not treat client packet position deltas as vertical velocity.
+  # The plugin integrates the vertical arc from server ticks instead.
+  max-client-motion-ping-ms: 80
 boost-over-one-block: true
 # First jump requires sprinting; sneak+jump may continue an existing chain.
 silent-after-second-jump: true
